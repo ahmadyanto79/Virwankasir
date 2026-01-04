@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCashier Pro</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #6366f1; --secondary: #10b981; --danger: #ef4444;
+            --dark: #0f172a; --bg: #f1f5f9; --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background-color: var(--bg); color: var(--dark); -webkit-user-select: none; }
+
+        /* --- UI LOGIN --- */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--dark), var(--primary));
+            display: flex; align-items: center; justify-content: center; z-index: 9999;
+        }
+        .login-card { background: var(--white); padding: 35px; border-radius: 24px; width: 90%; max-width: 380px; text-align: center; }
+        .login-card input { width: 100%; padding: 12px; margin: 10px 0; border: 1.5px solid #e2e8f0; border-radius: 12px; outline: none; }
+        
+        #dashboard { display: none; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 1fr 420px; gap: 20px; }
+
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+            aside { position: relative; top: 0; }
+        }
+
+        header {
+            grid-column: span 1; background: var(--white); padding: 20px; border-radius: 20px;
+            display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+        }
+
+        /* --- PRODUK --- */
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        .product-card {
+            background: var(--white); padding: 20px; border-radius: 20px; text-align: center;
+            position: relative; cursor: pointer; transition: 0.2s;
+        }
+        .product-card:active { transform: scale(0.95); }
+        .btn-del { position: absolute; top: 5px; right: 5px; background: var(--danger); color: white; border: none; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-size: 10px; }
+
+        /* --- SIDE PANEL --- */
+        .panel { background: var(--white); padding: 20px; border-radius: 25px; box-shadow: 0 10px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .cart-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.85rem; }
+        
+        .methods { display: flex; gap: 5px; margin: 15px 0; }
+        .m-btn { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 10px; cursor: pointer; font-size: 0.7rem; background: white; font-weight: 600; }
+        .m-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .btn-main { width: 100%; padding: 15px; background: var(--secondary); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 1rem; }
+
+        /* --- TABEL RIWAYAT --- */
+        .h-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        .h-table th, .h-table td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+        .btn-print { background: var(--dark); color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+
+        /* --- OVERLAYS --- */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 10px; }
+        .modal { background: var(--white); padding: 25px; border-radius: 20px; width: 100%; max-width: 350px; text-align: center; }
+
+        /* --- PRINT AREA --- */
+        @media print {
+            body * { visibility: hidden; }
+            #receipt, #receipt * { visibility: visible; }
+            #receipt { position: absolute; left: 0; top: 0; width: 100%; text-align: center; font-size: 12px; }
+        }
+        #receipt { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h1 style="color:var(--primary); margin-bottom:10px;">VirwanCashier</h1>
+            <p style="font-size:0.8rem; color:#666; margin-bottom:20px;">Silahkan Login Admin</p>
+            <input type="text" id="user-in" placeholder="Username">
+            <input type="password" id="pass-in" placeholder="Password">
+            <button class="btn-main" style="background:var(--primary);" onclick="login()">Masuk ke Aplikasi</button>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div class="container">
+            <header>
+                <div>
+                    <h2 style="color:var(--primary);">Dashboard Kasir</h2>
+                    <span id="info-user" style="font-size: 0.7rem; color: #888;"></span>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <div style="background:#f8fafc; padding:10px; border-radius:15px; border:1px solid #eee; display:flex; gap:5px;">
+                        <input type="text" id="p-name" placeholder="Nama Barang" style="padding:5px; border-radius:5px; border:1px solid #ddd; width:100px; font-size:0.8rem;">
+                        <input type="number" id="p-price" placeholder="Harga" style="padding:5px; border-radius:5px; border:1px solid #ddd; width:70px; font-size:0.8rem;">
+                        <button onclick="addItem()" style="background:var(--primary); color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">+</button>
+                    </div>
+                    <button onclick="openModal('modal-acc')" style="background:#64748b; color:white; border:none; padding:10px; border-radius:10px; cursor:pointer;">⚙️</button>
+                    <button onclick="location.reload()" style="background:var(--dark); color:white; border:none; padding:10px; border-radius:10px; cursor:pointer;">Keluar</button>
+                </div>
+            </header>
+
+            <main class="product-grid" id="menu-grid"></main>
+
+            <aside>
+                <div class="panel">
+                    <h3>Keranjang</h3>
+                    <div id="cart-list" style="margin:15px 0; min-height:60px;"></div>
+                    <div class="methods">
+                        <button class="m-btn active" onclick="setM('Tunai', this)">Tunai</button>
+                        <button class="m-btn" onclick="setM('DANA', this)">DANA</button>
+                        <button class="m-btn" onclick="setM('GoPay', this)">GoPay</button>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-weight:600; font-size:1.3rem; border-top:2px dashed #eee; padding-top:15px; margin-bottom:15px;">
+                        <span>Total:</span>
+                        <span id="total-price" style="color:var(--secondary);">Rp 0</span>
+                    </div>
+                    <button class="btn-main" onclick="process()">SIMPAN TRANSAKSI</button>
+                </div>
+
+                <div class="panel">
+                    <h3>Riwayat & Struk</h3>
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table class="h-table">
+                            <thead><tr><th>Waktu</th><th>Total</th><th>Aksi</th></tr></thead>
+                            <tbody id="h-body"></tbody>
+                        </table>
+                    </div>
+                    <button onclick="clearH()" style="color:var(--danger); background:none; border:none; font-size:0.7rem; cursor:pointer; margin-top:15px; width:100%; text-align:right;">× Hapus Semua Riwayat</button>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="modal-qris" class="overlay">
+        <div class="modal">
+            <h3 id="q-title">Pembayaran</h3>
+            <img id="q-img" src="" style="width:180px; height:180px; margin:15px 0; border:1px solid #eee;">
+            <h2 id="q-val" style="color:var(--primary); margin-bottom:15px;"></h2>
+            <button class="btn-main" onclick="confirmSave()">Konfirmasi & Simpan</button>
+        </div>
+    </div>
+
+    <div id="modal-acc" class="overlay">
+        <div class="modal">
+            <h3>Setting Akun Admin</h3>
+            <input type="text" id="new-u" placeholder="User Baru">
+            <input type="password" id="new-p" placeholder="Pass Baru">
+            <button class="btn-main" onclick="saveAcc()">Update Akun</button>
+            <button onclick="closeModal('modal-acc')" style="background:none; border:none; color:red; margin-top:15px; cursor:pointer;">Batal</button>
+        </div>
+    </div>
+
+    <div id="receipt">
+        <h2 style="margin-bottom:5px;">SMART CASHIER</h2>
+        <p id="r-time"></p>
+        <p id="r-method" style="font-weight:bold;"></p>
+        <hr style="border:0.5px dashed #000; margin:10px 0;">
+        <div id="r-items"></div>
+        <hr style="border:0.5px dashed #000; margin:10px 0;">
+        <h3 id="r-total"></h3>
+        <p style="margin-top:15px;">-- Terima Kasih --</p>
+    </div>
+
+    <script>
+        // Data Storage
+        let acc = JSON.parse(localStorage.getItem('kasir_acc')) || {u: "admin", p: "admin123"};
+        let menu = JSON.parse(localStorage.getItem('kasir_menu')) || [{id:1, name:"Kopi Susu", price:15000, icon:"☕"}];
+        let history = JSON.parse(localStorage.getItem('kasir_history')) || [];
+        let cart = [];
+        let method = "Tunai";
+
+        // Auth
+        function login() {
+            const u = document.getElementById('user-in').value, p = document.getElementById('pass-in').value;
+            if(u === acc.u && p === acc.p) {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('info-user').innerText = "Admin Aktif: " + acc.u;
+                renderMenu(); renderHistory();
+            } else alert("Username atau Password Salah!");
+        }
+
+        function saveAcc() {
+            const u = document.getElementById('new-u').value, p = document.getElementById('new-p').value;
+            if(u && p) { localStorage.setItem('kasir_acc', JSON.stringify({u, p})); location.reload(); }
+        }
+
+        // Product Engine
+        function renderMenu() {
+            document.getElementById('menu-grid').innerHTML = menu.map(m => `
+                <div class="product-card" onclick="addToCart(${m.id})">
+                    <button class="btn-del" onclick="delItem(event, ${m.id})">×</button>
+                    <div style="font-size:2.5rem; margin-bottom:10px;">${m.icon || '📦'}</div>
+                    <h4 style="font-size:0.8rem;">${m.name}</h4>
+                    <p style="color:var(--primary); font-weight:600;">Rp ${m.price.toLocaleString()}</p>
+                </div>
+            `).join('');
+            localStorage.setItem('kasir_menu', JSON.stringify(menu));
+        }
+
+        function addItem() {
+            const n = document.getElementById('p-name').value, p = document.getElementById('p-price').value;
+            if(n && p) { menu.push({id:Date.now(), name:n, price:parseInt(p), icon:"📦"}); renderMenu(); }
+        }
+
+        function delItem(e, id) { e.stopPropagation(); if(confirm("Hapus produk?")) { menu = menu.filter(m => m.id !== id); renderMenu(); } }
+
+        // Cart Engine
+        function addToCart(id) {
+            const p = menu.find(x => x.id === id), ex = cart.find(x => x.id === id);
+            if(ex) ex.qty++; else cart.push({...p, qty:1});
+            updateCart();
+        }
+
+        function updateCart() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = cart.length === 0 ? '<p style="color:#ccc; text-align:center;">Keranjang Kosong</p>' :
+                cart.map(c => `<div class="cart-item"><span>${c.name} x${c.qty}</span><span>Rp ${(c.price*c.qty).toLocaleString()}</span></div>`).join('');
+            document.getElementById('total-price').innerText = "Rp " + cart.reduce((s, i) => s + (i.price*i.qty), 0).toLocaleString();
+        }
+
+        function setM(m, b) {
+            method = m;
+            document.querySelectorAll('.m-btn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+        }
+
+        // Payment & History
+        function process() {
+            if(cart.length === 0) return alert("Keranjang masih kosong!");
+            if(method === 'Tunai') confirmSave();
+            else {
+                document.getElementById('q-title').innerText = "Scan QR " + method;
+                document.getElementById('q-val').innerText = document.getElementById('total-price').innerText;
+                document.getElementById('q-img').src = "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=INV-" + Date.now();
+                openModal('modal-qris');
+            }
+        }
+
+        function confirmSave() {
+            const total = document.getElementById('total-price').innerText;
+            const data = {
+                id: Date.now(),
+                time: new Date().toLocaleString(),
+                method: method,
+                total: total,
+                items: [...cart]
+            };
+            history.unshift(data);
+            localStorage.setItem('kasir_history', JSON.stringify(history));
+            closeModal('modal-qris');
+            cart = []; updateCart(); renderHistory();
+            alert("Transaksi Berhasil Disimpan di Riwayat!");
+        }
+
+        function renderHistory() {
+            document.getElementById('h-body').innerHTML = history.map((h, i) => `
+                <tr>
+                    <td>${h.time.split(',')[1]}</td>
+                    <td>${h.total}</td>
+                    <td><button class="btn-print" onclick="printReceipt(${i})">Cetak</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function printReceipt(i) {
+            const h = history[i];
+            document.getElementById('r-time').innerText = h.time;
+            document.getElementById('r-method').innerText = "METODE: " + h.method;
+            document.getElementById('r-total').innerText = "TOTAL: " + h.total;
+            document.getElementById('r-items').innerHTML = h.items.map(c => `
+                <div style="display:flex; justify-content:space-between;">
+                    <span>${c.name} x${c.qty}</span>
+                    <span>Rp ${(c.price*c.qty).toLocaleString()}</span>
+                </div>
+            `).join('');
+            window.print();
+        }
+
+        function clearH() { if(confirm("Hapus semua riwayat permanen?")) { history = []; localStorage.setItem('kasir_history', "[]"); renderHistory(); } }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    </script>
+</body>
+</html>
